@@ -1,0 +1,10 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #__nuxt {
+  height: 100%;
+}
+body {
+  background: linear-gradient(180deg,#f8fafc, #eef2f7);
+}
