@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import { computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useSpeciesStore } from '~/../stores/species'
@@ -7,18 +8,57 @@ const route = useRoute()
 const speciesStore = useSpeciesStore()
 const { species } = storeToRefs(speciesStore)
 
-// 1. Get the ID from the URL (/species/3536 -> id is 3536)
-const speciesId = computed(() => parseInt(route.params.id))
+const normalizeSpeciesList = (value: unknown) => {
+  if (Array.isArray(value)) return value
 
-// 2. Find the specific fish in our existing Pinia store
+  if (value && typeof value === 'object') {
+    const maybeList = (value as { species?: unknown; data?: unknown; items?: unknown }).species
+      ?? (value as { species?: unknown; data?: unknown; items?: unknown }).data
+      ?? (value as { species?: unknown; data?: unknown; items?: unknown }).items
+
+    if (Array.isArray(maybeList)) return maybeList
+  }
+
+  return []
+}
+
+const allSpecies = computed(() => normalizeSpeciesList(species.value))
+const speciesId = computed(() => String(route.params.id ?? ''))
+
 const speciesData = computed(() => {
-  const list = species.value?.species || []
-  return list.find(s => s.species_id === speciesId.value)
+  return allSpecies.value.find((item: Record<string, unknown>) => String(item?.species_id ?? '') === speciesId.value)
 })
 
-// 3. SEO: Update the page title to the fish name
+const imageUrl = computed(() => {
+  const imagePath = speciesData.value?.website_img_url
+  if (!imagePath) return ''
+
+  if (typeof imagePath === 'string' && /^https?:\/\//i.test(imagePath)) {
+    return imagePath
+  }
+
+  const apiBase = useRuntimeConfig().public.apiBase
+  if (!apiBase) return imagePath
+
+  return /^https?:\/\//i.test(String(apiBase))
+    ? `${String(apiBase).replace(/\/$/, '')}/${imagePath}`
+    : `http://${String(apiBase).replace(/\/$/, '')}/${imagePath}`
+})
+
+await callOnce(async () => {
+  if (!allSpecies.value.length) {
+    await speciesStore.fetchSpecies()
+  }
+})
+
+onMounted(async () => {
+  if (!allSpecies.value.length) {
+    await speciesStore.fetchSpecies()
+  }
+})
+
 useHead({
-  title: species.value ? `${species.value.species_common_name} - Care Guide` : 'Species Not Found'
+  title: speciesData.value ? `${String(speciesData.value?.species_common_name ?? 'Species')} - Care Guide` : 'Species Not Found'
 })
 </script>
 
@@ -36,10 +76,15 @@ useHead({
         <div class="grid md:grid-cols-2 gap-12 items-start">
           <div class="relative group">
             <div class="absolute -inset-1 bg-gradient-to-r from-cyan-500 to-blue-600 rounded-3xl blur opacity-25 group-hover:opacity-50 transition duration-1000"></div>
-            <img 
-              :src="`http://192.168.237.128/${speciesData.website_img_url}`" 
+            <img
+              v-if="imageUrl"
+              :src="imageUrl"
+              :alt="speciesData.species_common_name || 'Species image'"
               class="relative rounded-2xl w-full object-cover shadow-2xl border border-white/10"
             />
+            <div v-else class="relative flex h-96 items-center justify-center rounded-2xl border border-dashed border-white/10 bg-slate-900/80 text-slate-400">
+              No image available
+            </div>
           </div>
 
           <div v-if="speciesData.species_type !== 'Coral'">

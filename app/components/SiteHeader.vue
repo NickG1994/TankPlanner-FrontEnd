@@ -1,4 +1,10 @@
 <script setup>
+  const login = () => {
+    // Implement login functionality
+    console.log("Logging in...");
+  }
+
+
 </script>
 
 <template>
@@ -23,7 +29,7 @@
         
         <div class="menu-content">
           <div class="menu-item">
-            <button class="username">Username</button>
+            <button @click="login" class="username">Login</button>
             <button class="logout-button">Logout</button>
           </div>
         </div>

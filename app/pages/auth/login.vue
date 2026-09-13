@@ -18,7 +18,7 @@
         </fieldset>
         <button class="btn__submit">Submit</button>
       </div>
-  </div>
+  </div>  
 </template>
 
 <script lang="ts" setup>

@@ -1,35 +1,27 @@
 import { defineStore } from 'pinia'
-import Corals from '~/pages/corals.vue'
 
-export const useSpeciesStore = defineStore('species', {
+export const useSpeciesStore = defineStore('speciesStore', {
   state: () => ({
-    // Initialize as null or an empty object so v-if works better
-    species: null, 
-    corals: null,
+    species: null as unknown,
+    selectSpecies: null as unknown,
     loading: false,
-    coralLoading:false,
-    error: null
+    coralLoading: false,
+    error: null as unknown
   }),
   actions: {
-    
     async fetchSpecies() {
       const runtimeConfig = useRuntimeConfig()
-      // Avoid fetching if we already have the data
-      if (this.species) return 
 
       this.loading = true
       this.error = null
 
       try {
-        // Use $fetch instead of useFetch inside Pinia actions
         const data = await $fetch(`${runtimeConfig.public.baseURL}/species/all`)
-        
-        // Directly assign the data (don't push!)
         this.species = data
-        
-        console.log('Successfully stored species:', this.species)
+        console.log(this.species)
       } catch (err) {
         this.error = err
+        this.loading = false
         console.error('Fetch error:', err)
       } finally {
         this.loading = false
@@ -37,24 +29,35 @@ export const useSpeciesStore = defineStore('species', {
     },
 
     async fetchCorals() {
-    const runtimeConfig = useRuntimeConfig()
-    this.coralLoading = true
-    try{
-      const data = await $fetch(`${runtimeConfig.public.baseURL}/species/corals`)
-      
-      console.log('corals data fetched: ', Corals)
+      const runtimeConfig = useRuntimeConfig()
+      this.loading = true
 
-      //assign coral data to store 
-      this.corals = data
+      try {
+        const data = await $fetch(`${runtimeConfig.public.baseURL}/species/corals`)
+        this.species = data
+      } catch (err) {
+        console.error(err)
+        this.loading = false
+        this.error = err
+      } finally {
+        this.loading = false
+      }
+    },
 
-    }catch(err){
-      console.error(err)
-      this.coralLoading = false
-    }
-    finally{
-      this.coralLoading = false
+    async fetchFish() {
+      const runTimeConfig = useRuntimeConfig()
+      this.loading = true
+
+      try {
+        const data = await $fetch(`${runTimeConfig.public.baseURL}/species/fish`)
+        this.species = data
+      } catch (err) {
+        this.loading = false
+        this.error = err
+        throw err
+      } finally {
+        this.loading = false
+      }
     }
   }
-  },
-
 })
